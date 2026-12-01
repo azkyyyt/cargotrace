@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Carrier;
 use App\Models\Location;
 use App\Models\Notification;
+use App\Models\Product;
 use App\Models\Setting;
 use App\Models\Shipment;
 use App\Models\ShipmentException;
@@ -234,6 +235,9 @@ class DatabaseSeeder extends Seeder
             ['key' => 'active_group_scenario'],
             ['value' => 'Group B (Asia -> North America / International | 18h Threshold)', 'label' => 'Active Group Scenario', 'description' => 'Current demonstration group configuration.']
         );
+
+        // 3c. Seed Default Commodity Products Catalog (idempotent)
+        Product::ensureDefaults();
 
         // Ensure idempotency when seeder runs multiple times on container restart
         if (Shipment::withTrashed()->count() > 0) {

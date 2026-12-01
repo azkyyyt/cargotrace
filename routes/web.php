@@ -10,6 +10,7 @@ use App\Http\Controllers\ExternalApiController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\ShipmentController;
 use App\Http\Controllers\TrackingEventController;
@@ -69,11 +70,18 @@ Route::middleware('auth')->group(function () {
         Route::post('/shipments/{id}/pay', [PurchaseController::class, 'processPayment'])->name('shipments.pay');
     });
 
-    // Revenue & Financial Ledger + Excel/CSV Reporting (Admin & Logistics Operator)
+    // Revenue & Financial Ledger + Excel/CSV Reporting + Product Catalog CRUD (Admin & Logistics Operator)
     Route::middleware('role:admin,operator')->group(function () {
         Route::get('/finance', [FinanceController::class, 'index'])->name('finance.index');
         Route::get('/finance/export/xlsx', [FinanceController::class, 'exportXlsx'])->name('finance.export.xlsx');
         Route::get('/finance/export/csv', [FinanceController::class, 'exportCsv'])->name('finance.export.csv');
+
+        // Product Catalog CRUD (Manage sellable products, types, origin countries, prices)
+        Route::get('/products', [ProductController::class, 'index'])->name('products.index');
+        Route::post('/products', [ProductController::class, 'store'])->name('products.store');
+        Route::put('/products/{id}', [ProductController::class, 'update'])->name('products.update');
+        Route::post('/products/{id}/toggle', [ProductController::class, 'toggle'])->name('products.toggle');
+        Route::delete('/products/{id}', [ProductController::class, 'destroy'])->name('products.destroy');
     });
 
     // Shipments & Exceptions View (Admin views all, Operator views all, Customer strictly scoped to own)

@@ -58,7 +58,9 @@
                             <input type="radio" name="cargo_type" value="{{ $key }}" x-model="selectedCargo" class="sr-only">
                             <div class="flex items-start justify-between gap-2">
                                 <div>
-                                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">HS {{ $item['hs_code'] }}</p>
+                                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                        {{ $item['commodity_type'] ?? 'Commodity' }} &bull; {{ $item['origin_country'] ?? $item['origin_hint'] }}
+                                    </p>
                                     <h3 class="text-base font-bold text-slate-900 mt-0.5">{{ $key }}</h3>
                                     <p class="text-xs text-slate-600 mt-0.5">{{ $item['name'] }}</p>
                                 </div>
@@ -67,8 +69,9 @@
                                     <p class="text-[11px] text-slate-500">per MT</p>
                                 </div>
                             </div>
-                            <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                            <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 gap-2">
                                 <span>{{ $item['grade'] }}</span>
+                                <span class="shrink-0 text-slate-400">HS {{ $item['hs_code'] }}</span>
                             </div>
                         </label>
                     @endforeach
@@ -263,12 +266,20 @@
     </form>
 </div>
 
+@php
+    $firstCargoKey = array_key_first($catalog) ?? 'Rice';
+    $defaultCargo = old('cargo_type', $firstCargoKey);
+    if (!isset($catalog[$defaultCargo])) {
+        $defaultCargo = $firstCargoKey;
+    }
+    $defaultItem = $catalog[$defaultCargo] ?? ['unit_price' => 580.00, 'grade' => 'Export Grade A'];
+@endphp
 <script>
 function commodityOrderComposer() {
     return {
-        selectedCargo: '{{ old("cargo_type", "Rice") }}',
-        unitPrice: {{ $catalog[old('cargo_type', 'Rice')]['unit_price'] ?? 580.00 }},
-        gradeSpec: '{{ addslashes(old("grade_specification", $catalog[old("cargo_type", "Rice")]["grade"] ?? "Export Grade A, Broken 5% Max")) }}',
+        selectedCargo: @js($defaultCargo),
+        unitPrice: {{ (float) ($defaultItem['unit_price'] ?? 580.00) }},
+        gradeSpec: @js(old('grade_specification', $defaultItem['grade'] ?? 'Export Grade A')),
         weight: {{ (float) old('weight', 500) }},
         freightRate: {{ $freightRate }},
 

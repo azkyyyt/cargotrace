@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Carrier;
 use App\Models\Location;
+use App\Models\Product;
 use App\Models\Shipment;
 use App\Services\ShipmentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class PurchaseController extends Controller
 {
@@ -54,9 +56,29 @@ class PurchaseController extends Controller
      */
     public function index()
     {
+        Product::ensureDefaults();
+
         $user = Auth::user();
         $carriers = Carrier::where('is_active', true)->orderBy('name')->get();
         $ports = Location::orderBy('country')->orderBy('name')->get();
+
+        $activeProducts = Product::where('is_active', true)->orderBy('id')->get();
+        $catalog = [];
+        foreach ($activeProducts as $product) {
+            $catalog[$product->code] = [
+                'name' => $product->name,
+                'commodity_type' => $product->commodity_type,
+                'origin_country' => $product->origin_country,
+                'grade' => $product->grade ?? 'Standard Export Grade',
+                'hs_code' => $product->hs_code ?? '1005.90.00',
+                'unit_price' => (float) $product->unit_price_usd,
+                'origin_hint' => $product->origin_country,
+            ];
+        }
+
+        if (empty($catalog)) {
+            $catalog = self::COMMODITY_CATALOG;
+        }
 
         $pendingOrders = Shipment::with(['origin', 'destination', 'carrier'])
             ->where('customer_id', $user->id)
@@ -66,7 +88,7 @@ class PurchaseController extends Controller
             ->get();
 
         return view('shop.index', [
-            'catalog' => self::COMMODITY_CATALOG,
+            'catalog' => $catalog,
             'freightRate' => self::FREIGHT_RATE_PER_MT,
             'carriers' => $carriers,
             'ports' => $ports,
@@ -80,8 +102,11 @@ class PurchaseController extends Controller
      */
     public function store(Request $request)
     {
+        Product::ensureDefaults();
+        $allowedCodes = Product::where('is_active', true)->pluck('code')->toArray();
+
         $validated = $request->validate([
-            'cargo_type' => 'required|in:Rice,Wheat,Corn,Soybeans',
+            'cargo_type' => ['required', 'string', 'max:40', Rule::in($allowedCodes)],
             'weight' => 'required|numeric|min:10|max:250000',
             'carrier_id' => 'required|exists:carriers,id',
             'origin_id' => 'required|exists:locations,id',

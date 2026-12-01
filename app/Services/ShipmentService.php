@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Product;
 use App\Models\Shipment;
 use App\Models\ShipmentItem;
 use App\Models\TrackingEvent;
@@ -252,16 +253,19 @@ class ShipmentService
     public function createGrainBooking(array $data, User $customer): Shipment
     {
         return DB::transaction(function () use ($data, $customer) {
-            $cargo = ucfirst(strtolower($data['cargo_type'] ?? 'Rice'));
+            $cargoInput = trim((string) ($data['cargo_type'] ?? 'Rice'));
+            $product = Product::whereRaw('LOWER(code) = ?', [strtolower($cargoInput)])->first();
+            $cargo = $product ? $product->code : ucfirst(strtolower($cargoInput));
+
             $prefix = match (strtoupper($cargo)) {
                 'WHEAT' => 'CT-2026-WHT',
                 'CORN' => 'CT-2026-CRN',
                 'SOYBEANS' => 'CT-2026-SOY',
                 'RICE' => 'CT-2026-RIC',
-                default => 'CT-2026-GRN',
+                default => 'CT-2026-' . strtoupper(substr(preg_replace('/[^A-Za-z]/', '', $cargo) ?: 'GRN', 0, 3)),
             };
 
-            $unitPrice = match (strtoupper($cargo)) {
+            $unitPrice = $product ? (float) $product->unit_price_usd : match (strtoupper($cargo)) {
                 'RICE' => 580.00,
                 'WHEAT' => 275.00,
                 'CORN' => 215.00,
@@ -269,7 +273,7 @@ class ShipmentService
                 default => 250.00,
             };
 
-            $hsCode = match (strtoupper($cargo)) {
+            $hsCode = $product && $product->hs_code ? $product->hs_code : match (strtoupper($cargo)) {
                 'RICE' => '1006.30.90',
                 'WHEAT' => '1001.99.10',
                 'CORN' => '1005.90.00',
