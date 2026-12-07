@@ -137,4 +137,37 @@ class ProductCatalogCrudTest extends TestCase
             'commodity_price_usd' => 62000.00,
         ]);
     }
+
+    public function test_origin_port_is_automatically_locked_to_product_origin_country(): void
+    {
+        Product::ensureDefaults();
+        $customer = User::factory()->create(['role' => 'customer']);
+        $carrier = Carrier::create(['code' => 'MSK', 'name' => 'Maersk Line', 'transport_mode' => 'SEA', 'is_active' => true]);
+
+        $brazil = Location::create([
+            'code' => 'BRSSZ', 'name' => 'Port of Santos', 'city' => 'Santos', 'country' => 'Brazil',
+            'type' => 'PORT', 'latitude' => -23.9678, 'longitude' => -46.2956,
+        ]);
+        $jakarta = Location::create([
+            'code' => 'IDTPP', 'name' => 'Tanjung Priok', 'city' => 'Jakarta', 'country' => 'Indonesia',
+            'type' => 'PORT', 'latitude' => -6.1038, 'longitude' => 106.8837,
+        ]);
+
+        // Even if request submits Jakarta as origin_id for Corn (origin_country = Brazil),
+        // backend enforces Brazil (BRSSZ) as the origin port.
+        $this->actingAs($customer)->post('/shop', [
+            'cargo_type' => 'Corn',
+            'weight' => 50,
+            'carrier_id' => $carrier->id,
+            'origin_id' => $jakarta->id,
+            'destination_id' => $jakarta->id,
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('shipments', [
+            'customer_id' => $customer->id,
+            'cargo_type' => 'Corn',
+            'origin_id' => $brazil->id,
+            'destination_id' => $jakarta->id,
+        ]);
+    }
 }

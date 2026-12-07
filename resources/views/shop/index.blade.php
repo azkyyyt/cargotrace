@@ -51,7 +51,7 @@
                 <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     @foreach($catalog as $key => $item)
                         <label
-                            @click="selectCommodity('{{ $key }}', {{ $item['unit_price'] }}, '{{ addslashes($item['grade']) }}')"
+                            @click="selectCommodity('{{ $key }}', {{ $item['unit_price'] }}, @js($item['grade']), {{ $item['origin_id'] ? (int) $item['origin_id'] : 'null' }}, @js($item['origin_label']), {{ $item['origin_locked'] ? 'true' : 'false' }})"
                             :class="selectedCargo === '{{ $key }}' ? 'border-sky-700 bg-sky-50/50 ring-1 ring-sky-700' : 'border-slate-200 bg-white hover:border-slate-300'"
                             class="cursor-pointer border rounded-md p-4 transition block"
                         >
@@ -127,25 +127,45 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label for="origin_id" class="block text-xs font-semibold text-slate-700 mb-1.5">Port of Loading (Origin) <span class="text-rose-600">*</span></label>
-                            <select id="origin_id" name="origin_id" required class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 bg-white focus:border-sky-700 focus:ring-1 focus:ring-sky-700 outline-none">
-                                @foreach($ports as $port)
-                                    <option value="{{ $port->id }}" {{ (old('origin_id') ? old('origin_id') == $port->id : $port->code === 'THBKK') ? 'selected' : '' }}>
-                                        {{ $port->code }} — {{ $port->name }} ({{ $port->country }})
-                                    </option>
-                                @endforeach
-                            </select>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="origin_id" class="block text-xs font-semibold text-slate-700">Port of Loading (Origin) <span class="text-rose-600">*</span></label>
+                                <span x-show="originLocked" class="inline-flex items-center text-[10px] font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded">
+                                    Auto-Locked
+                                </span>
+                            </div>
+
+                            <template x-if="originLocked">
+                                <div>
+                                    <input type="hidden" name="origin_id" :value="selectedOriginId">
+                                    <div class="w-full rounded-md border border-slate-300 bg-slate-100 px-3 py-2 text-sm text-slate-800 font-medium flex items-center justify-between gap-2 cursor-not-allowed">
+                                        <span class="truncate" x-text="selectedOriginLabel"></span>
+                                        <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                                    </div>
+                                    <p class="text-[11px] text-slate-500 mt-1">Otomatis mengikuti negara asal produk yang dipilih.</p>
+                                </div>
+                            </template>
+
+                            <template x-if="!originLocked">
+                                <select id="origin_id" name="origin_id" x-model="selectedOriginId" required class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 bg-white focus:border-sky-700 focus:ring-1 focus:ring-sky-700 outline-none">
+                                    @foreach($ports as $port)
+                                        <option value="{{ $port->id }}">
+                                            {{ $port->code }} — {{ $port->name }} ({{ $port->country }})
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </template>
                         </div>
 
                         <div>
                             <label for="destination_id" class="block text-xs font-semibold text-slate-700 mb-1.5">Port of Discharge (Destination) <span class="text-rose-600">*</span></label>
-                            <select id="destination_id" name="destination_id" required class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 bg-white focus:border-sky-700 focus:ring-1 focus:ring-sky-700 outline-none">
+                            <select id="destination_id" name="destination_id" x-model="selectedDestinationId" required class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 bg-white focus:border-sky-700 focus:ring-1 focus:ring-sky-700 outline-none">
                                 @foreach($ports as $port)
-                                    <option value="{{ $port->id }}" {{ (old('destination_id') ? old('destination_id') == $port->id : $port->code === 'IDTPP') ? 'selected' : '' }}>
+                                    <option value="{{ $port->id }}" :disabled="Number({{ $port->id }}) === Number(selectedOriginId)">
                                         {{ $port->code }} — {{ $port->name }} ({{ $port->country }})
                                     </option>
                                 @endforeach
                             </select>
+                            <p class="text-[11px] text-slate-500 mt-1">Pilih pelabuhan tujuan pengiriman Anda.</p>
                         </div>
                     </div>
 
@@ -272,7 +292,15 @@
     if (!isset($catalog[$defaultCargo])) {
         $defaultCargo = $firstCargoKey;
     }
-    $defaultItem = $catalog[$defaultCargo] ?? ['unit_price' => 580.00, 'grade' => 'Export Grade A'];
+    $defaultItem = $catalog[$defaultCargo] ?? ['unit_price' => 580.00, 'grade' => 'Export Grade A', 'origin_id' => null, 'origin_label' => '', 'origin_locked' => false];
+    $defaultOriginId = old('origin_id', $defaultItem['origin_id'] ?? ($ports->first()?->id));
+    $defaultDestPort = $ports->firstWhere('code', 'IDTPP') ?? $ports->firstWhere('id', '!=', $defaultOriginId) ?? $ports->first();
+    $defaultDestId = old('destination_id', $defaultDestPort?->id);
+    if ((string) $defaultDestId === (string) $defaultOriginId) {
+        $altDest = $ports->firstWhere('id', '!=', $defaultOriginId);
+        $defaultDestId = $altDest?->id ?? $defaultDestId;
+    }
+    $portIds = $ports->pluck('id')->values()->all();
 @endphp
 <script>
 function commodityOrderComposer() {
@@ -280,13 +308,31 @@ function commodityOrderComposer() {
         selectedCargo: @js($defaultCargo),
         unitPrice: {{ (float) ($defaultItem['unit_price'] ?? 580.00) }},
         gradeSpec: @js(old('grade_specification', $defaultItem['grade'] ?? 'Export Grade A')),
+        selectedOriginId: @js($defaultOriginId),
+        selectedOriginLabel: @js($defaultItem['origin_label'] ?? ''),
+        originLocked: {{ !empty($defaultItem['origin_locked']) ? 'true' : 'false' }},
+        selectedDestinationId: @js($defaultDestId),
+        availablePortIds: @js($portIds),
         weight: {{ (float) old('weight', 500) }},
         freightRate: {{ $freightRate }},
 
-        selectCommodity(key, price, grade) {
+        selectCommodity(key, price, grade, originId, originLabel, isLocked) {
             this.selectedCargo = key;
             this.unitPrice = price;
             this.gradeSpec = grade;
+            this.originLocked = Boolean(isLocked);
+            this.selectedOriginLabel = originLabel || '';
+            if (originId !== null && originId !== undefined) {
+                this.selectedOriginId = originId;
+            } else if (this.availablePortIds.length > 0 && !this.selectedOriginId) {
+                this.selectedOriginId = this.availablePortIds[0];
+            }
+            if (Number(this.selectedDestinationId) === Number(this.selectedOriginId)) {
+                const alt = this.availablePortIds.find(id => Number(id) !== Number(this.selectedOriginId));
+                if (alt !== undefined) {
+                    this.selectedDestinationId = alt;
+                }
+            }
         },
 
         get commoditySubtotal() {

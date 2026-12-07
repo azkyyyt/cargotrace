@@ -65,10 +65,16 @@ class PurchaseController extends Controller
         $activeProducts = Product::where('is_active', true)->orderBy('id')->get();
         $catalog = [];
         foreach ($activeProducts as $product) {
+            $matchedPort = $this->resolveOriginPort($product->origin_country, $ports);
             $catalog[$product->code] = [
                 'name' => $product->name,
                 'commodity_type' => $product->commodity_type,
                 'origin_country' => $product->origin_country,
+                'origin_id' => $matchedPort?->id,
+                'origin_label' => $matchedPort
+                    ? "{$matchedPort->code} — {$matchedPort->name} ({$matchedPort->country})"
+                    : "{$product->origin_country} (Port belum terdaftar)",
+                'origin_locked' => $matchedPort !== null,
                 'grade' => $product->grade ?? 'Standard Export Grade',
                 'hs_code' => $product->hs_code ?? '1005.90.00',
                 'unit_price' => (float) $product->unit_price_usd,
@@ -110,11 +116,26 @@ class PurchaseController extends Controller
             'weight' => 'required|numeric|min:10|max:250000',
             'carrier_id' => 'required|exists:carriers,id',
             'origin_id' => 'required|exists:locations,id',
-            'destination_id' => 'required|exists:locations,id|different:origin_id',
+            'destination_id' => 'required|exists:locations,id',
             'grade_specification' => 'nullable|string|max:255',
             'payment_method' => 'nullable|in:QRIS_REALTIME,VIRTUAL_ACCOUNT,LETTER_OF_CREDIT',
             'notes' => 'nullable|string|max:1000',
         ]);
+
+        // Enforce locked origin port matching the product's origin country
+        $product = Product::where('code', $validated['cargo_type'])->first();
+        if ($product) {
+            $lockedPort = $this->resolveOriginPort($product->origin_country, Location::all());
+            if ($lockedPort) {
+                $validated['origin_id'] = $lockedPort->id;
+            }
+        }
+
+        if ((int) $validated['destination_id'] === (int) $validated['origin_id']) {
+            return back()->withInput()->withErrors([
+                'destination_id' => 'Port of Discharge (Destination) must be different from the product origin port.',
+            ]);
+        }
 
         $shipment = $this->shipmentService->createGrainBooking($validated, Auth::user());
 
@@ -176,5 +197,33 @@ class PurchaseController extends Controller
         return redirect()
             ->route('shipments.show', $settled->id)
             ->with('success', "Payment settled ({$settled->payment_reference}). Vessel allocation confirmed and live maritime tracking is now unlocked.");
+    }
+
+    /**
+     * Resolve the fixed loading port that matches the commodity's origin country.
+     */
+    private function resolveOriginPort(string $originCountry, $ports): ?Location
+    {
+        $needle = strtolower(trim($originCountry));
+        if ($needle === '') {
+            return null;
+        }
+
+        // 1. Exact country match
+        foreach ($ports as $port) {
+            if (strtolower(trim($port->country)) === $needle) {
+                return $port;
+            }
+        }
+
+        // 2. Partial match (e.g. "Indonesia (Aceh)" vs "Indonesia")
+        foreach ($ports as $port) {
+            $portCountry = strtolower(trim($port->country));
+            if ($portCountry !== '' && (str_contains($needle, $portCountry) || str_contains($portCountry, $needle))) {
+                return $port;
+            }
+        }
+
+        return null;
     }
 }
