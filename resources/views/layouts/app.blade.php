@@ -56,7 +56,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
                         </svg>
                     </button>
-                    <a href="{{ route('dashboard') }}" class="flex items-center space-x-2">
+                    <a href="{{ Auth::check() ? route('dashboard') : route('landing') }}" class="flex items-center space-x-2">
                         <div class="bg-sky-700 text-white p-2 rounded-lg font-bold shadow-sm">
                             <!-- Bulk Cargo Vessel & Grain Ear Icon -->
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -121,6 +121,7 @@
                             </form>
                         </div>
                     @else
+                        <a href="{{ route('landing') }}" class="text-sm text-slate-300 hover:text-white">Beranda</a>
                         <a href="{{ route('login') }}" class="text-sm text-slate-300 hover:text-white">Sign In</a>
                         <a href="{{ route('register') }}" class="text-sm bg-sky-600 hover:bg-sky-500 text-white px-3 py-1.5 rounded-lg font-medium transition">Register</a>
                     @endauth

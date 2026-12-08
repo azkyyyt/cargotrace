@@ -4,6 +4,14 @@
 
 @section('content')
 <div class="max-w-md mx-auto my-8">
+    <!-- Back to Landing Link -->
+    <div class="mb-4">
+        <a href="{{ route('landing') }}" class="inline-flex items-center space-x-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+            <span>Kembali ke Beranda</span>
+        </a>
+    </div>
+
     <!-- Header -->
     <div class="text-center mb-6">
         <h1 class="text-2xl font-black text-slate-900 tracking-tight">CargoTrace Platform</h1>
@@ -11,7 +19,7 @@
     </div>
 
     <!-- Unified Login Card (Customer, Operator & Admin) -->
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 sm:p-8 mb-5">
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 sm:p-8">
         <div class="mb-5">
             <div class="flex items-center justify-between gap-2">
                 <h2 class="text-lg font-bold text-slate-900">Sign In</h2>
@@ -50,7 +58,6 @@
                     <input type="checkbox" name="remember" class="rounded border-slate-300 text-sky-600 focus:ring-sky-500">
                     <span>Remember me</span>
                 </label>
-                <span class="text-slate-400">Password demo: <code class="text-sky-700 font-bold">password</code></span>
             </div>
 
             <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-lg text-sm shadow-sm transition">
@@ -60,31 +67,6 @@
 
         <div class="mt-6 pt-4 border-t border-slate-100 text-center text-xs text-slate-500">
             Belum punya akun Customer? <a href="{{ route('register') }}" class="font-semibold text-sky-600 hover:text-sky-500">Daftar di sini</a>
-        </div>
-    </div>
-
-    <!-- Quick Demo Access Banner (1-Click Sign-In per Role) -->
-    <div class="bg-slate-900 text-white rounded-xl p-4 shadow-sm border border-slate-800">
-        <div class="flex items-center justify-between mb-2">
-            <div class="flex items-center space-x-2 text-xs font-semibold text-sky-400 uppercase tracking-wider">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                <span>Akses Cepat Demo (1-Klik)</span>
-            </div>
-            <span class="text-[10px] text-slate-400">Opsional untuk uji coba</span>
-        </div>
-        <div class="grid grid-cols-3 gap-2 text-center text-xs mt-3">
-            <a href="{{ route('demo.login', 'admin') }}" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold py-2 px-2 rounded-md transition">
-                Admin
-                <div class="text-[10px] font-normal text-slate-800">admin@cargotrace.test</div>
-            </a>
-            <a href="{{ route('demo.login', 'operator') }}" class="bg-sky-600 hover:bg-sky-500 text-white font-semibold py-2 px-2 rounded-md transition">
-                Operator
-                <div class="text-[10px] font-normal text-sky-100">operator@cargotrace.test</div>
-            </a>
-            <a href="{{ route('demo.login', 'customer') }}" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2 px-2 rounded-md transition">
-                Customer
-                <div class="text-[10px] font-normal text-emerald-100">customer@cargotrace.test</div>
-            </a>
         </div>
     </div>
 </div>

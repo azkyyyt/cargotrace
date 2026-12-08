@@ -8,6 +8,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExceptionController;
 use App\Http\Controllers\ExternalApiController;
 use App\Http\Controllers\FinanceController;
+use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProductController;
@@ -24,10 +25,8 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 
-// Landing redirect
-Route::get('/', function () {
-    return auth()->check() ? redirect()->route('dashboard') : redirect()->route('login');
-});
+// Public Landing Page (Redirects authenticated users to Dashboard)
+Route::get('/', [LandingController::class, 'index'])->name('landing');
 
 // Authentication
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
